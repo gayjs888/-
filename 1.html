@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>港澳研究生</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .top-fixed {
+    background: #000;
+    padding: 10px;
+    flex-shrink: 0;
+  }
+  .top-title {
+    text-align: center;
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+  .tab-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    border: 1px solid #444;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+  .tab.active-ai { color: #0f0; }
+  .tab.active-lottery {
+    color: #ff0;
+    border-color: #ff0;
+  }
+  .tab.active-lottery:hover {
+    background: rgba(255, 255, 0, 0.1);
+  }
+  .tab.active-lottery:active {
+    background: rgba(255, 255, 0, 0.25);
+    transform: scale(0.96);
+  }
+  .remain-code {
+    text-align: center;
+    color: #0ff;
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  .ball-container-wrapper {
+    border: 2px solid #0f0;
+    border-radius: 35px;
+    height: 80px;
+    margin-bottom: 15px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: #000;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+  }
+  .ball-container {
+    display: flex;
+    gap: 8px;
+  }
+  .ball {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    color: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+    flex-shrink: 0;
+    background: #555; /* 默认背景，会被图片覆盖 */
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.2;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: 2px solid rgba(255,255,255,0.3);
+    text-shadow: 0 1px 2px black;
+  }
+  .ball.show { display: flex; }
+  .ball .number { font-size: 16px; font-weight: bold; color: white; }
+  .ball .extra { font-size: 9px; font-weight: normal; color: white; background: rgba(0,0,0,0.5); padding: 0 4px; border-radius: 10px; }
+  /* 移除原来的纯色背景类，保留类名用于其他逻辑但不设置背景色 */
+  .ball.red { /* 背景由js设置图片 */ }
+  .ball.blue { /* 背景由js设置图片 */ }
+  .ball.green { /* 背景由js设置图片 */ }
+  .ball.active { opacity: 0.7; border: 2px solid #fff; }
+  .action-buttons {
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0;
+    margin-bottom: 10px;
+  }
+  .action-btn { font-size: 16px; cursor: pointer; }
+  .action-btn:nth-child(1) { color: #00f; }
+  .action-btn:nth-child(2) { color: #ff0; }
+  .action-btn:nth-child(3) { color: #0f0; }
+  .action-btn:nth-child(4) { color: #f00; }
+  .selection-area {
+    display: none;
+    margin-bottom: 15px;
+  }
+  .selection-area.active { display: block; }
+  .selection-row {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .selection-row .btn { font-size: 16px; cursor: pointer; }
+  .selection-row .btn:nth-child(1) { color: #0f0; }
+  .selection-row .btn:nth-child(2) { color: #fff; }
+  .selection-row .btn:nth-child(3) { color: #f00; }
+  .selection-row .btn:nth-child(4) { color: #0f0; }
+  .paste-box {
+    border: 2px solid #00f;
+    border-radius: 16px;
+    background: #f0f0d8;
+    color: #06c;
+    padding: 1px;
+    margin-bottom: 15px;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    background: #0f0;
+    color: #000;
+    padding: 4px 8px;
+    border-radius: 35px;
+    font-size: 14px;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .tag.kill { background: #f00; }
+  .tag.editing { border-color: #fff; box-shadow: 0 0 8px #fff; }
+  .tag .close {
+    margin-left: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 16px;
+    padding: 0 2px;
+    border-radius: 50%;
+  }
+  .tag .close:hover { background: rgba(255,255,255,0.3); }
+  #tagInput {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #06c;
+    outline: none;
+    font-size: 16px;
+    padding: 4px 6px;
+    display: block;
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+    word-break: break-all;
+    overflow-wrap: break-word;
+    font-family: inherit;
+    overflow-y: auto;
+    border-radius: 35px;
+    background: rgba(255,255,255,0.25);
+  }
+  #tagInput:focus { background: rgba(255,255,255,0.45); }
+  .code-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .code-btn {
+    flex: 1;
+    max-width: 180px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #333;
+    border-radius: 4px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .code-btn.out { color: #0f0; }
+  .code-btn.kill { color: #f00; }
+  .scroll-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    padding-bottom: 80px;
+  }
+  .section { margin-bottom: 20px; }
+  .section-title { text-align: center; font-size: 18px; margin-bottom: 12px; }
+  .grid-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    justify-content: center;
+  }
+  .radio-item, .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  input[type="radio"], input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #fff;
+  }
+  .zodiac-grid {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    gap: 8px 12px;
+    justify-content: center;
+    margin: 0 auto;
+  }
+  .error-message {
+    color: #f00;
+    text-align: center;
+    padding: 20px;
+    font-size: 18px;
+  }
+  .expire-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.94);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+    padding: 20px;
+  }
+  .expire-overlay h2 { color: #ff5555; font-size: 24px; }
+  .expire-overlay p { color: #ddd; font-size: 16px; }
+
+  .lottery-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 3000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .lottery-overlay.show {
+    display: flex;
+  }
+  .lottery-window {
+    width: 95%;
+    max-width: 480px;
+    height: auto;
+    max-height: 80%;
+    min-height: 200px;
+    background: #fff;
+    border: 2px solid #ccc;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+  .lottery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #ddd;
+    flex-shrink: 0;
+  }
+  .lottery-title {
+    color: #333;
+    font-size: 18px;
+    font-weight: bold;
+  }
+  .lottery-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ddd;
+    color: #333;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .lottery-close:hover {
+    background: #ff4444;
+    color: #fff;
+    transform: rotate(90deg);
+  }
+  .lottery-iframe-wrapper {
+    flex: 1;
+    position: relative;
+    background: #fafafa;
+  }
+  .lottery-iframe-wrapper iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+  .lottery-loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #666;
+    font-size: 16px;
+    z-index: 1;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="container" id="appContainer">
+  <div id="normalContent" style="display: flex; flex-direction: column; height: 100%;">
+    <div class="top-fixed">
+      <div class="top-title">港澳研究生 (智能输入)</div>
+      <div class="tab-bar">
+        <div class="tab active-ai" id="aiPredictTab">AI预测</div>
+        <div class="tab active-lottery" id="lotteryTab">开奖</div>
+      </div>
+      <div class="remain-code" id="remainCode">加载配置中...</div>
+      <div class="ball-container-wrapper">
+        <div class="ball-container" id="ballContainer"></div>
+      </div>
+      <div class="action-buttons">
+        <div class="action-btn" id="toggleSelection">显示选区</div>
+        <div class="action-btn" id="copyZodiac">复制生肖</div>
+        <div class="action-btn" id="copyNumber">复制号码</div>
+        <div class="action-btn" id="clearCode">清空码数</div>
+      </div>
+    </div>
+    <div class="scroll-wrap">
+      <div class="selection-area" id="selectionArea">
+        <div class="selection-row">
+          <div class="btn" id="shuffleNumbers">打乱号码</div>
+          <div class="btn" id="selectCount">选择: 未选择 0</div>
+          <div class="btn" id="clearContent">清空内容</div>
+          <div class="btn" id="copySelection">复制</div>
+        </div>
+        <div class="paste-box">
+          <div class="tags-container" id="tagsContainer"></div>
+          <textarea id="tagInput" rows="2" placeholder="智能连续输入：金木水火土  鼠牛虎兔龙蛇  家禽野兽单肖双肖  红波绿波  123尾  0合尾 (单击标签可修改)"></textarea>
+        </div>
+        <div class="code-buttons">
+          <div class="code-btn out" id="generateCode">出码</div>
+          <div class="code-btn kill" id="killCode">杀码</div>
+        </div>
+      </div>
+      <div id="dynamicContent">
+        <div class="section" id="zodiacSection">
+          <div class="grid-row">
+            <div class="checkbox-item"><input type="checkbox" id="animalPoultry"><label style="color:#0f0">家禽</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="animalBeast"><label>野兽</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="selectAllZodiac"><label>全选</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="singleZodiac"><label style="color:#f00">单肖</label></div>
+            <div class="checkbox-item"><input type="checkbox" id="doubleZodiac"><label style="color:#0f0">双肖</label></div>
+          </div>
+          <div id="zodiacContainer" class="zodiac-grid"></div>
+        </div>
+        <div class="section"><div class="section-title">五行杀码</div><div class="grid-row" id="wuxingRow"></div></div>
+        <div class="section"><div class="section-title">头数杀码</div><div class="grid-row" id="toushuRow1"></div><div class="grid-row" id="toushuRow2"></div><div class="grid-row" id="toushuRow3"></div></div>
+        <div class="section"><div class="section-title">尾数杀码</div><div class="grid-row" id="weishuRow1"></div><div class="grid-row" id="weishuRow2"></div></div>
+        <div class="section"><div class="section-title">波数杀码</div><div class="grid-row" id="boshuaRow1"></div><div class="grid-row" id="boshuaRow2"></div><div class="grid-row" id="boshuaRow3"></div></div>
+        <div class="section"><div class="section-title">大小单双杀码</div><div class="grid-row" id="dxdsRow1"></div><div class="grid-row" id="dxdsRow2"></div></div>
+        <div class="section"><div class="section-title">门数杀码</div><div class="grid-row" id="menshuRow"></div></div>
+        <div class="section"><div class="section-title">段数杀码</div><div class="grid-row" id="duanshuRow1"></div><div class="grid-row" id="duanshuRow2"></div></div>
+        <div class="section"><div class="section-title">合数杀码</div><div class="grid-row" id="heshuRow1"></div><div class="grid-row" id="heshuRow2"></div><div class="grid-row" id="heshuRow3"></div><div class="grid-row" id="heshuRow4"></div><div class="grid-row" id="heshuRowExtra"></div><div class="grid-row" id="heshuRow5"></div><div class="grid-row" id="heshuRow6"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lottery-overlay" id="lotteryOverlay">
+    <div class="lottery-window">
+      <div class="lottery-header">
+        <span class="lottery-title">🎰 实时开奖</span>
+        <button class="lottery-close" id="lotteryClose">✕</button>
+      </div>
+      <div class="lottery-iframe-wrapper">
+        <div class="lottery-loading" id="lotteryLoading">加载中...</div>
+        <iframe id="lotteryIframe" src="" allow="camera;microphone;fullscreen"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const VALIDITY = { startDate: "2026-02-17", endDate: "2027-02-16" };
+  function isWithinValidity() {
+    const today = new Date();
+    const start = new Date(VALIDITY.startDate);
+    const end = new Date(VALIDITY.endDate);
+    const now = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return now >= start && now <= end;
+  }
+  if (!isWithinValidity()) {
+    const container = document.getElementById('appContainer');
+    const overlay = document.createElement('div');
+    overlay.className = 'expire-overlay';
+    overlay.innerHTML = `<h2>⛔ 已超出使用期限</h2><p>本工具仅限 ${VALIDITY.startDate} 至 ${VALIDITY.endDate} 期间使用。<br>当前日期不在有效期内，无法访问。<br>QQ3325285099</p><small style="color:#aaa">如需使用，请联系管理员更新有效期配置</small>`;
+    container.appendChild(overlay);
+    document.getElementById('normalContent').style.pointerEvents = 'none';
+    document.getElementById('remainCode').innerText = '已过期';
+    return;
+  }
+
+  function copyToClipboard(text, successMsg = '已复制') {
+    if (!text || text.trim() === '') {
+      alert('没有可复制的内容');
+      return false;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert(successMsg);
+      }).catch(err => {
+        console.warn('Clipboard API 失败，尝试降级方法', err);
+        fallbackCopy(text, successMsg);
+      });
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+    return true;
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    let success = false;
+    try {
+      success = document.execCommand('copy');
+    } catch (err) {
+      console.error('execCommand 复制失败', err);
+    }
+    document.body.removeChild(textarea);
+    if (success) {
+      alert(successMsg);
+    } else {
+      alert('复制失败，请手动复制：\n' + text);
+    }
+  }
+
+  const LOTTERY_URL = 'https://zhibo.2020kj.com:777';
+  const lotteryOverlay = document.getElementById('lotteryOverlay');
+  const lotteryIframe = document.getElementById('lotteryIframe');
+  const lotteryLoading = document.getElementById('lotteryLoading');
+  const lotteryTab = document.getElementById('lotteryTab');
+  const lotteryClose = document.getElementById('lotteryClose');
+
+  let lotteryOpened = false;
+
+  function openLottery() {
+    lotteryOverlay.classList.add('show');
+    if (!lotteryOpened) {
+      lotteryIframe.src = LOTTERY_URL;
+      lotteryOpened = true;
+    }
+    lotteryIframe.onload = function() {
+      lotteryLoading.style.display = 'none';
+    };
+    setTimeout(() => {
+      lotteryLoading.style.display = 'none';
+    }, 3000);
+  }
+
+  function closeLottery() {
+    lotteryOverlay.classList.remove('show');
+  }
+
+  if (lotteryTab) {
+    lotteryTab.addEventListener('click', function(e) {
+      e.preventDefault();
+      openLottery();
+    });
+  }
+
+  if (lotteryClose) {
+    lotteryClose.addEventListener('click', closeLottery);
+  }
+
+  lotteryOverlay.addEventListener('click', function(e) {
+    if (e.target === lotteryOverlay) {
+      closeLottery();
+    }
+  });
+  
+  // 跳转到本地 AI 预测页面
+const aiBtn = document.getElementById('aiPredictTab');
+if (aiBtn) {
+  aiBtn.addEventListener('click', function(e) {
+    e.preventDefault();
+    // 跳转到同目录下的另一个文件，例如 ai.html
+    window.location.href = 'ai.html';
+    // 如果要跳转到子目录：'predict/ai.html'
+  });
+}
+
+  const BUILTIN_CONFIG_TEXT = `
+野兽 鼠,虎,兔,龙,蛇,猴
+家禽 牛,马,羊,鸡,狗,猪
+单肖 鼠,虎,龙,马,猴,狗
+双肖 牛,兔,蛇,羊,鸡,猪
+鼠 07,19,31,43
+牛 06,18,30,42
+虎 05,17,29,41
+兔 04,16,28,40
+龙 03,15,27,39
+蛇 02,14,26,38
+马 01,13,25,37,49
+羊 12,24,36,48
+猴 11,23,35,47
+鸡 10,22,34,46
+狗 09,21,33,45
+猪 08,20,32,44
+金 04,05,12,13,26,27,34,35,42,43
+木 08,09,16,17,24,25,38,39,46,47
+水 01,14,15,22,23,30,31,44,45
+火 02,03,10,11,18,19,32,33,40,41,48,49
+土 06,07,20,21,28,29,36,37
+0头 01,02,03,04,05,06,07,08,09
+1头 10,11,12,13,14,15,16,17,18,19
+2头 20,21,22,23,24,25,26,27,28,29
+3头 30,31,32,33,34,35,36,37,38,39
+4头 40,41,42,43,44,45,46,47,48,49
+0头单 01,03,05,07,09
+1头单 11,13,15,17,19
+2头单 21,23,25,27,29
+3头单 31,33,35,37,39
+4头单 41,43,45,47,49
+0头双 02,04,06,08
+1头双 10,12,14,16,18
+2头双 20,22,24,26,28
+3头双 30,32,34,36,38
+4头双 40,42,44,46,48
+1尾 01,11,21,31,41
+2尾 02,12,22,32,42
+3尾 03,13,23,33,43
+4尾 04,14,24,34,44
+5尾 05,15,25,35,45
+6尾 06,16,26,36,46
+7尾 07,17,27,37,47
+8尾 08,18,28,38,48
+9尾 09,19,29,39,49
+0尾 10,20,30,40
+蓝波 03,04,09,10,14,15,20,25,26,31,36,37,41,42,47,48
+绿波 05,06,11,16,17,21,22,27,28,32,33,38,39,43,44,49
+红波 01,02,07,08,12,13,18,19,23,24,29,30,34,35,40,45,46
+红单 01,07,13,19,23,29,35,45
+红双 02,08,12,18,24,30,34,40,46
+绿单 05,11,17,21,27,33,39,43,49
+绿双 06,16,22,28,32,38,44
+蓝单 03,09,15,25,31,37,41,47
+蓝双 04,10,14,20,26,36,42,48
+单数 01,03,05,07,09,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49
+双数 02,04,06,08,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48
+大数 25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49
+小数 01,02,03,04,05,06,07,08,09,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24
+大双 26,28,30,32,34,36,38,40,42,44,46,48
+小双 02,04,06,08,10,12,14,16,18,20,22,24
+大单 25,27,29,31,33,35,37,39,41,43,45,47,49
+小单 01,03,05,07,09,11,13,15,17,19,21,23
+1门 01,02,03,04,05,06,07,08,09
+2门 10,11,12,13,14,15,16,17,18,19
+3门 20,21,22,23,24,25,26,27,28,29
+4门 30,31,32,33,34,35,36,37,38,39
+5门 40,41,42,43,44,45,46,47,48,49
+1段 01,02,03,04,05,06,07
+2段 08,09,10,11,12,13,14
+3段 15,16,17,18,19,20,21
+4段 22,23,24,25,26,27,28
+5段 29,30,31,32,33,34,35
+6段 36,37,38,39,40,41,42
+7段 43,44,45,46,47,48,49
+1合 01,10
+2合 02,11,20
+3合 03,12,21,30
+4合 04,13,22,31,40
+5合 05,14,23,32,41
+6合 06,15,24,33,42
+7合 07,16,25,34,43
+8合 08,17,26,35,44
+9合 09,18,27,36,45
+10合 19,28,37,46
+11合 29,38,47
+12合 39,48
+13合 49
+合单 01,03,05,07,09,10,12,14,16,18,21,23,25,27,29,30,32,34,36,38,41,43,45,47,49
+合双 02,04,06,08,11,13,15,17,19,20,22,24,26,28,31,33,35,37,39,40,42,44,46,48
+合大 07,08,09,16,17,18,19,25,26,27,28,29,34,35,36,37,38,39,43,44,45,46,47,48,49
+合小 01,02,03,04,05,06,10,11,12,13,14,15,20,21,22,23,24,30,31,32,33,40,41,42
+1合尾 01,10,29,38,47
+2合尾 02,11,20,39,48
+3合尾 03,12,21,30,49
+4合尾 04,13,22,31,40
+5合尾 05,14,23,32,41
+6合尾 06,15,24,33,42
+7合尾 07,16,25,34,43
+8合尾 08,17,26,35,44
+9合尾 09,18,27,36,45
+0合尾 19,28,37,46
+`;
+
+  function parseConfigFromText(text) {
+    const lines = text.split('\n').map(l=>l.trim()).filter(l=>l && !l.startsWith('//'));
+    const zodiacMap = {}, killGroups = {}, groupAlias = {};
+    const zodiacNames = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+    lines.forEach(line=>{
+      const firstSpace = line.indexOf(' ');
+      if(firstSpace===-1) return;
+      const key = line.substring(0,firstSpace).trim();
+      let value = line.substring(firstSpace+1).trim();
+      if(value.includes(',')){
+        const items = value.split(',').map(s=>s.trim()).filter(s=>s);
+        if(key==='家禽' || key==='野兽' || key==='单肖' || key==='双肖') groupAlias[key]=items;
+        else {
+          const formatted = items.map(v=>v.padStart(2,'0'));
+          killGroups[key]=formatted;
+          if(zodiacNames.includes(key)) zodiacMap[key]=formatted;
+        }
+      } else {
+        const item = value.trim();
+        if(key==='家禽' || key==='野兽' || key==='单肖' || key==='双肖') groupAlias[key]=[item];
+        else if(/^\d{1,2}$/.test(item)){
+          killGroups[key]=[item.padStart(2,'0')];
+          if(zodiacNames.includes(key)) zodiacMap[key]=[item.padStart(2,'0')];
+        }
+      }
+    });
+    zodiacNames.forEach(z=>{ if(!zodiacMap[z]) zodiacMap[z]=[]; });
+    return { zodiacMap, killGroups, groupAlias, redWave: killGroups['红波']||[], blueWave: killGroups['蓝波']||[], greenWave: killGroups['绿波']||[] };
+  }
+
+  const BUILTIN_CONFIG = parseConfigFromText(BUILTIN_CONFIG_TEXT);
+  const STORAGE_KEY = 'hk_lottery_config_v2026';
+  async function loadDataWithFallback() {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(()=>controller.abort(),6000);
+      const res = await fetch('https://iappht.sslqq.cn/user/getFile.php?fid=7136&type=text', { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      const remoteData = parseConfigFromText(text);
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteData)); }catch(e){}
+      return remoteData;
+    } catch(err) {
+      console.warn('网络获取失败，使用缓存或内置配置', err);
+      const cached = localStorage.getItem(STORAGE_KEY);
+      if(cached) try{ return JSON.parse(cached); }catch(e){}
+      return BUILTIN_CONFIG;
+    }
+  }
+
+  let globalValidKeywords = [];
+  function buildKeywordList(data) {
+    const { killGroups, groupAlias } = data;
+    const set = new Set();
+    ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'].forEach(z=>set.add(z));
+    ['金','木','水','火','土'].forEach(w=>set.add(w));
+    if(groupAlias) Object.keys(groupAlias).forEach(k=>set.add(k));
+    if(killGroups) Object.keys(killGroups).forEach(key=>{ if(/^[\u4e00-\u9fa5]+$/.test(key) && key.length<=4) set.add(key); });
+    ['红波','蓝波','绿波','红单','蓝单','绿单','红双','蓝双','绿双','单数','双数','大数','小数','大双','小双','大单','小单','合单','合双','合大','合小'].forEach(x=>set.add(x));
+    return Array.from(set).sort((a,b)=>b.length-a.length);
+  }
+
+  function extractKeywordsFromText(str, keywordList) {
+    if(!str || !keywordList.length) return [];
+    const result = [];
+    let i=0, len=str.length;
+    while(i<len){
+      let matched=false;
+      for(let kw of keywordList){
+        if(str.startsWith(kw,i)){
+          result.push(kw);
+          i+=kw.length;
+          matched=true;
+          break;
+        }
+      }
+      if(!matched) i++;
+    }
+    return result;
+  }
+
+  function makeTagFromKeyword(keyword, type, dataRef) {
+    const { killGroups, groupAlias, zodiacMap } = dataRef;
+    let numbersSet = null;
+    const check = (val)=>{
+      if(groupAlias && groupAlias[val]){
+        const nums = new Set();
+        groupAlias[val].forEach(z=> zodiacMap[z]?.forEach(n=>nums.add(n)));
+        return nums;
+      }
+      if(zodiacMap && zodiacMap[val]) return new Set(zodiacMap[val]);
+      if(killGroups && killGroups[val]) return new Set(killGroups[val]);
+      return null;
+    };
+    const setRes = check(keyword);
+    if(!setRes || setRes.size===0) return null;
+    return { text: keyword, displayText: keyword, type, numbersSet: setRes, isNumberGroup: false, category:'other' };
+  }
+
+  function getNumbersForInputLegacy(input, dataRef) {
+    const { killGroups, groupAlias, zodiacMap } = dataRef;
+    const trimmed = input.trim();
+    if(!trimmed) return null;
+    const delimiterPattern = /[ ,.、,；;：:]+/;
+    if(delimiterPattern.test(trimmed)){
+      const parts = trimmed.split(delimiterPattern);
+      const numsSet = new Set();
+      for(let part of parts){
+        let num = part.trim();
+        if(!num) continue;
+        if(/^\d+$/.test(num)){
+          const intNum = parseInt(num,10);
+          if(intNum>=1 && intNum<=49) numsSet.add(intNum<10?'0'+intNum:''+intNum);
+          else return null;
+        } else return null;
+      }
+      return numsSet.size ? numsSet : null;
+    }
+    if(groupAlias && groupAlias[trimmed]){
+      const nums = new Set();
+      groupAlias[trimmed].forEach(z=> zodiacMap[z]?.forEach(n=>nums.add(n)));
+      return nums;
+    }
+    if(zodiacMap && zodiacMap[trimmed]) return new Set(zodiacMap[trimmed]);
+    if(killGroups && killGroups[trimmed]) return new Set(killGroups[trimmed]);
+    if(/^\d{2}$/.test(trimmed) && parseInt(trimmed)>=1 && parseInt(trimmed)<=49) return new Set([trimmed]);
+    if(/^[1-9]$/.test(trimmed)) return new Set([('0'+trimmed).slice(-2)]);
+    const match = trimmed.match(/^(\d+)(.+)$/);
+    if(match){
+      const digits=match[1], suffix=match[2];
+      const combined = new Set();
+      for(let d of digits){
+        const sub = getNumbersForInputLegacy(d+suffix, dataRef);
+        if(sub) sub.forEach(n=>combined.add(n));
+        else return null;
+      }
+      if(combined.size) return combined;
+    }
+    return null;
+  }
+
+  function tryParseSuffixPattern(input, type, dataRef) {
+    const clean = input.replace(/\s+/g,'');
+    if(!clean) return null;
+    const suffixPatterns = [
+      { suffix:'合尾', category:'hewei' }, { suffix:'头单', category:'toushu_attr' }, { suffix:'头双', category:'toushu_attr' },
+      { suffix:'门', category:'menshu' }, { suffix:'段', category:'duanshu' }, { suffix:'尾', category:'weishu' },
+      { suffix:'头', category:'toushu' }, { suffix:'合', category:'heshu' }
+    ];
+    let matched = null;
+    for(let p of suffixPatterns){
+      if(clean.endsWith(p.suffix)){
+        const prefix = clean.slice(0, -p.suffix.length);
+        if(prefix && /^[\d,，、]+$/.test(prefix)){ matched={ prefix, suffix:p.suffix, category:p.category }; break; }
+      }
+    }
+    if(matched){
+      const { prefix, suffix, category } = matched;
+      let digitStrs = /[，,、]/.test(prefix) ? prefix.split(/[，,、]/) : prefix.split('');
+      const numbersSet = new Set();
+      const validDigits = [];
+      for(let ds of digitStrs){
+        const num = parseInt(ds,10);
+        if(isNaN(num)) continue;
+        let key=null, valid=false;
+        if(category==='weishu' && num>=0 && num<=9){ key=num+'尾'; valid=true; }
+        else if(category==='toushu' && num>=0 && num<=4){ key=num+'头'; valid=true; }
+        else if(category==='heshu' && num>=1 && num<=13){ key=num+'合'; valid=true; }
+        else if(category==='hewei' && num>=0 && num<=9){ key=num+'合尾'; valid=true; }
+        else if(category==='toushu_attr' && num>=0 && num<=4){ key=num+(suffix==='头单'?'头单':'头双'); valid=true; }
+        else if(category==='menshu' && num>=1 && num<=5){ key=num+'门'; valid=true; }
+        else if(category==='duanshu' && num>=1 && num<=7){ key=num+'段'; valid=true; }
+        if(valid && key && dataRef.killGroups[key]){
+          dataRef.killGroups[key].forEach(n=>numbersSet.add(n));
+          validDigits.push(num);
+        }
+      }
+      if(validDigits.length===0) return null;
+      let displayText = category==='heshu' ? validDigits.join(',')+suffix : validDigits.join('')+suffix;
+      return { text: displayText, displayText, type, numbersSet, isNumberGroup:false, category };
+    }
+    return null;
+  }
+
+  (async function init() {
+    const remainSpan = document.getElementById('remainCode');
+    const dynamicContent = document.getElementById('dynamicContent');
+    const tagsContainer = document.getElementById('tagsContainer');
+    const tagInput = document.getElementById('tagInput');
+    const generateBtn = document.getElementById('generateCode');
+    const killBtn = document.getElementById('killCode');
+    let editingIndex = -1, tags = [], allBalls = [], configData = null;
+    let zodiacMapGlobal={}, killGroupsGlobal={}, groupAliasGlobal={}, redWaveArr=[], blueWaveArr=[], greenWaveArr=[];
+    const zodiacList = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+    try {
+      const data = await loadDataWithFallback();
+      configData = data;
+      zodiacMapGlobal=data.zodiacMap; killGroupsGlobal=data.killGroups; groupAliasGlobal=data.groupAlias;
+      redWaveArr=data.redWave; blueWaveArr=data.blueWave; greenWaveArr=data.greenWave;
+      globalValidKeywords = buildKeywordList(data);
+
+      const numToZodiac={}; Object.entries(zodiacMapGlobal).forEach(([z,nums])=>nums.forEach(n=>numToZodiac[n]=z));
+      const wuxingMap={}; ['金','木','水','火','土'].forEach(wx=>wuxingMap[wx]=killGroupsGlobal[wx]||[]);
+      const numToWuxing={}; Object.entries(wuxingMap).forEach(([wx,nums])=>nums.forEach(n=>numToWuxing[n]=wx));
+      const ballContainer = document.getElementById('ballContainer');
+      ballContainer.innerHTML='';
+      for(let i=1;i<=49;i++){
+        const numStr=i<10?'0'+i:''+i;
+        const zodiac=numToZodiac[numStr]||'?';
+        const wuxing=numToWuxing[numStr]||'?';
+        const ball=document.createElement('div');
+        ball.className='ball';
+        ball.dataset.number=numStr;
+        ball.dataset.zodiac=zodiac;
+        ball.dataset.wuxing=wuxing;
+        ball.innerHTML=`<div class="number">${numStr}</div><div class="extra">${zodiac}/${wuxing}</div>`;
+        
+        // 设置波色背景图片
+        if(redWaveArr.includes(numStr)){
+          ball.style.backgroundImage = "url('bose/hong.png')";
+          ball.classList.add('red');
+        } else if(blueWaveArr.includes(numStr)){
+          ball.style.backgroundImage = "url('bose/lan.png')";
+          ball.classList.add('blue');
+        } else if(greenWaveArr.includes(numStr)){
+          ball.style.backgroundImage = "url('bose/lv.png')";
+          ball.classList.add('green');
+        } else {
+          ball.style.backgroundImage = 'none';
+          ball.style.backgroundColor = '#555';
+        }
+        ball.style.backgroundSize = 'cover';
+        ball.style.backgroundPosition = 'center';
+        
+        ballContainer.appendChild(ball);
+      }
+      allBalls = document.querySelectorAll('.ball');
+      allBalls.forEach(ball=>ball.addEventListener('click',function(){ this.classList.toggle('active'); refreshBalls(); }));
+
+      document.getElementById('zodiacContainer').innerHTML = zodiacList.map(z=>{
+        const nums=zodiacMapGlobal[z]||[];
+        return `<div class="checkbox-item"><input type="checkbox" class="zodiac" data-zodiac="${z}" data-numbers="${nums.join(',')}"><label>${z}</label></div>`;
+      }).join('');
+
+      function createKillItem(label,key){
+        const nums=killGroupsGlobal[key]||[];
+        return `<div class="checkbox-item"><input type="checkbox" class="kill-checkbox" data-group="${key}" data-numbers="${nums.join(',')}"><label>${label}</label></div>`;
+      }
+      document.getElementById('wuxingRow').innerHTML = ['金','木','水','火','土'].map(w=>createKillItem(`杀${w}`,w)).join('');
+      for(let i=0;i<=4;i++) document.getElementById('toushuRow1').innerHTML += createKillItem(`杀${i}头`,`${i}头`);
+      for(let i=0;i<=4;i++) document.getElementById('toushuRow2').innerHTML += createKillItem(`杀${i}头单`,`${i}头单`);
+      for(let i=0;i<=4;i++) document.getElementById('toushuRow3').innerHTML += createKillItem(`杀${i}头双`,`${i}头双`);
+      for(let i=1;i<=5;i++) document.getElementById('weishuRow1').innerHTML += createKillItem(`杀${i}尾`,`${i}尾`);
+      for(let i=6;i<=9;i++) document.getElementById('weishuRow2').innerHTML += createKillItem(`杀${i}尾`,`${i}尾`);
+      document.getElementById('weishuRow2').innerHTML += createKillItem('杀0尾','0尾');
+      document.getElementById('boshuaRow1').innerHTML = createKillItem('杀蓝','蓝波')+createKillItem('杀绿','绿波')+createKillItem('杀红','红波');
+      document.getElementById('boshuaRow2').innerHTML = createKillItem('杀红单','红单')+createKillItem('杀蓝单','蓝单')+createKillItem('杀绿单','绿单');
+      document.getElementById('boshuaRow3').innerHTML = createKillItem('杀红双','红双')+createKillItem('杀蓝双','蓝双')+createKillItem('杀绿双','绿双');
+      document.getElementById('dxdsRow1').innerHTML = createKillItem('杀单数','单数')+createKillItem('杀双数','双数')+createKillItem('杀大数','大数')+createKillItem('杀小数','小数');
+      document.getElementById('dxdsRow2').innerHTML = createKillItem('杀大双','大双')+createKillItem('杀小双','小双')+createKillItem('杀大单','大单')+createKillItem('杀小单','小单');
+      for(let i=1;i<=5;i++) document.getElementById('menshuRow').innerHTML += createKillItem(`杀${i}门`,`${i}门`);
+      for(let i=1;i<=4;i++) document.getElementById('duanshuRow1').innerHTML += createKillItem(`杀${i}段`,`${i}段`);
+      for(let i=5;i<=7;i++) document.getElementById('duanshuRow2').innerHTML += createKillItem(`杀${i}段`,`${i}段`);
+      const heRows = { r1:document.getElementById('heshuRow1'), r2:document.getElementById('heshuRow2'), r3:document.getElementById('heshuRow3'), r4:document.getElementById('heshuRow4'), extra:document.getElementById('heshuRowExtra'), r5:document.getElementById('heshuRow5'), r6:document.getElementById('heshuRow6') };
+      for(let i=1;i<=13;i++){ let target = i<=5?heRows.r1: i<=9?heRows.r2: i<=11?heRows.r3:heRows.r4; target.innerHTML+=createKillItem(`杀${i}合`,`${i}合`); }
+      heRows.extra.innerHTML = createKillItem('杀合单','合单')+createKillItem('杀合双','合双')+createKillItem('杀合大','合大')+createKillItem('杀合小','合小');
+      for(let i=1;i<=5;i++) heRows.r5.innerHTML += createKillItem(`杀${i}合尾`,`${i}合尾`);
+      for(let i=6;i<=9;i++) heRows.r6.innerHTML += createKillItem(`杀${i}合尾`,`${i}合尾`);
+      heRows.r6.innerHTML += createKillItem('杀0合尾','0合尾');
+
+      function createTagsFromInput(inputText, type){
+        let cleanRaw = inputText.trim();
+        if(!cleanRaw) return [];
+        const suffixTag = tryParseSuffixPattern(cleanRaw, type, { killGroups:killGroupsGlobal, groupAlias:groupAliasGlobal, zodiacMap:zodiacMapGlobal });
+        if(suffixTag) return [suffixTag];
+        const numSet = getNumbersForInputLegacy(cleanRaw, { killGroups:killGroupsGlobal, groupAlias:groupAliasGlobal, zodiacMap:zodiacMapGlobal });
+        if(numSet && numSet.size) return [{ text:cleanRaw, displayText:cleanRaw, type, numbersSet:numSet, isNumberGroup:false, category:'other' }];
+        const extracted = extractKeywordsFromText(cleanRaw, globalValidKeywords);
+        if(extracted.length===0) return [];
+        const tagList=[];
+        for(let kw of extracted){
+          const tg = makeTagFromKeyword(kw, type, { killGroups:killGroupsGlobal, groupAlias:groupAliasGlobal, zodiacMap:zodiacMapGlobal });
+          if(tg) tagList.push(tg);
+        }
+        return tagList;
+      }
+
+      function addOrReplaceTag(rawInput, type){
+        if(!rawInput.trim()) return;
+        const newTags = createTagsFromInput(rawInput, type);
+        if(newTags.length===0){ alert('无效输入，无法识别任何规则'); return; }
+        if(editingIndex!==-1){
+          if(newTags.length!==1){ alert('编辑状态下仅支持替换为单个标签'); return; }
+          tags[editingIndex]=newTags[0];
+          editingIndex=-1;
+          renderTags();
+          tagInput.value='';
+          refreshBalls();
+          return;
+        }
+        tags.push(...newTags);
+        renderTags();
+        tagInput.value='';
+        refreshBalls();
+      }
+
+      function renderTags(){
+        tagsContainer.innerHTML = tags.map((tag,idx)=>{
+          const cls=['tag']; if(tag.type==='kill') cls.push('kill'); if(editingIndex===idx) cls.push('editing');
+          const numbersStr = Array.from(tag.numbersSet).slice(0,15).join(', ');
+          return `<span class="${cls.join(' ')}" title="${numbersStr}" data-index="${idx}">${tag.displayText}<span class="close" data-index="${idx}">&times;</span></span>`;
+        }).join('');
+        document.querySelectorAll('.tag').forEach(span=>{
+          span.addEventListener('click',(e)=>{
+            if(e.target.classList.contains('close')) return;
+            const idx = parseInt(span.dataset.index);
+            if(isNaN(idx)) return;
+            editingIndex = (editingIndex===idx)?-1:idx;
+            tagInput.value = editingIndex!==-1 ? tags[editingIndex].text : '';
+            renderTags();
+            tagInput.focus();
+          });
+        });
+        document.querySelectorAll('.tag .close').forEach(btn=>{
+          btn.addEventListener('click',(e)=>{
+            e.stopPropagation();
+            const idx = parseInt(btn.dataset.index);
+            if(!isNaN(idx)){
+              tags.splice(idx,1);
+              if(editingIndex===idx) editingIndex=-1;
+              else if(editingIndex>idx) editingIndex--;
+              renderTags();
+              refreshBalls();
+            }
+          });
+        });
+      }
+
+      function refreshBalls(){
+        const selectedNum = new Set();
+        document.querySelectorAll('.zodiac:checked').forEach(cb=>cb.dataset.numbers.split(',').forEach(n=>selectedNum.add(n.padStart(2,'0'))));
+        tags.filter(t=>t.type==='out').forEach(t=>t.numbersSet.forEach(n=>selectedNum.add(n)));
+        const killedNum = new Set();
+        document.querySelectorAll('.kill-checkbox:checked').forEach(cb=>cb.dataset.numbers.split(',').forEach(n=>killedNum.add(n.padStart(2,'0'))));
+        tags.filter(t=>t.type==='kill').forEach(t=>t.numbersSet.forEach(n=>killedNum.add(n)));
+        let visibleCount=0;
+        allBalls.forEach(ball=>{
+          const num = ball.dataset.number;
+          if(selectedNum.has(num) && !killedNum.has(num)){ ball.classList.add('show'); visibleCount++; }
+          else{ ball.classList.remove('show'); ball.classList.remove('active'); }
+        });
+        remainSpan.textContent = `剩余:共${visibleCount}码`;
+        const selectedZodiac = document.querySelectorAll('.zodiac:checked').length;
+        document.getElementById('selectCount').textContent = selectedZodiac ? `选择: 已选择 ${selectedZodiac}` : '选择: 未选择 0';
+      }
+
+      generateBtn.addEventListener('click',()=>addOrReplaceTag(tagInput.value,'out'));
+      killBtn.addEventListener('click',()=>addOrReplaceTag(tagInput.value,'kill'));
+      document.querySelectorAll('.zodiac, .kill-checkbox').forEach(cb=>cb.addEventListener('change',refreshBalls));
+      document.getElementById('animalPoultry').addEventListener('change',e=>{ const list=groupAliasGlobal['家禽']||[]; document.querySelectorAll('.zodiac').forEach(cb=>{ if(list.includes(cb.dataset.zodiac)) cb.checked=e.target.checked; }); refreshBalls(); });
+      document.getElementById('animalBeast').addEventListener('change',e=>{ const list=groupAliasGlobal['野兽']||[]; document.querySelectorAll('.zodiac').forEach(cb=>{ if(list.includes(cb.dataset.zodiac)) cb.checked=e.target.checked; }); refreshBalls(); });
+      document.getElementById('singleZodiac').addEventListener('change',e=>{ const list=groupAliasGlobal['单肖']||[]; document.querySelectorAll('.zodiac').forEach(cb=>{ if(list.includes(cb.dataset.zodiac)) cb.checked=e.target.checked; }); refreshBalls(); });
+      document.getElementById('doubleZodiac').addEventListener('change',e=>{ const list=groupAliasGlobal['双肖']||[]; document.querySelectorAll('.zodiac').forEach(cb=>{ if(list.includes(cb.dataset.zodiac)) cb.checked=e.target.checked; }); refreshBalls(); });
+      document.getElementById('selectAllZodiac').addEventListener('change',e=>{ document.querySelectorAll('.zodiac').forEach(cb=>cb.checked=e.target.checked); refreshBalls(); });
+      document.getElementById('clearCode').addEventListener('click',()=>{ document.querySelectorAll('.zodiac, .kill-checkbox').forEach(cb=>cb.checked=false); document.querySelectorAll('#animalPoultry,#animalBeast,#singleZodiac,#doubleZodiac,#selectAllZodiac').forEach(cb=>cb.checked=false); tags=[]; editingIndex=-1; renderTags(); refreshBalls(); });
+
+      document.getElementById('copyZodiac').addEventListener('click',()=>{
+        const sel = Array.from(document.querySelectorAll('.zodiac:checked')).map(cb=>cb.dataset.zodiac);
+        if(sel.length) copyToClipboard(sel.join(', '), '已复制生肖');
+        else alert('未选择生肖');
+      });
+      document.getElementById('copyNumber').addEventListener('click',()=>{
+        const active = Array.from(document.querySelectorAll('.ball.active'));
+        if(active.length) {
+          copyToClipboard(active.map(b=>b.querySelector('.number').textContent).join(', '), '已复制选中号码');
+        } else {
+          const show = Array.from(document.querySelectorAll('.ball.show'));
+          if(show.length) copyToClipboard(show.map(b=>b.querySelector('.number').textContent).join(', '), '已复制显示号码');
+          else alert('无可复制号码');
+        }
+      });
+      document.getElementById('toggleSelection').addEventListener('click',function(){ document.getElementById('selectionArea').classList.toggle('active'); this.textContent = this.textContent==='显示选区'?'隐藏选区':'显示选区'; });
+      document.getElementById('clearContent').addEventListener('click',()=>{ tags=[]; editingIndex=-1; renderTags(); tagInput.value=''; refreshBalls(); });
+      document.getElementById('copySelection').addEventListener('click',()=>{
+        const texts = tags.map(t=>t.text).join(', ');
+        if(texts) copyToClipboard(texts, '已复制标签内容');
+        else alert('无标签');
+      });
+      document.getElementById('shuffleNumbers').addEventListener('click',()=>alert('打乱号码功能演示'));
+      refreshBalls();
+    } catch(err){
+      console.error(err);
+      remainSpan.textContent='数据加载失败';
+      dynamicContent.innerHTML = `<div class="error-message">❌ 加载配置失败<br>${err.message}</div>`;
+    }
+  })();
+})();
+</script>
+</body>
+</html>
